@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>XyronForge IoT Dashboard</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<h2>XyronForge</h2>
+
+<a href="#">📊 Dashboard</a>
+<a href="#">🔌 Devices</a>
+<a href="#">📈 Charts</a>
+<a href="#">⚙ Settings</a>
+<a href="#">👥 Users</a>
+
+</div>
+
+
+<div class="content">
+
+
+<div class="navbar">
+
+<h1>Dashboard</h1>
+
+<div class="user">
+👤 Dede ziki kosasih
+</div>
+
+</div>
+
+
+<div class="status">
+
+<span class="online"></span>
+Device Online
+
+</div>
+
+
+
+<div class="cards">
+
+
+<div class="card">
+<h3>🌫 Gas Sensor</h3>
+<h1 id="gas">1250</h1>
+<p>PPM</p>
+</div>
+
+
+<div class="card">
+<h3>🌡 Suhu</h3>
+<h1 id="temp">28</h1>
+<p>°C</p>
+</div>
+
+
+<div class="card">
+<h3>💧 Kelembapan</h3>
+<h1 id="hum">65</h1>
+<p>% RH</p>
+</div>
+
+
+<div class="card">
+<h3>⚡ Relay</h3>
+<h1 id="relay">OFF</h1>
+
+<button onclick="relayOn()">🟢 ON</button>
+
+<button onclick="relayOff()">🔴 OFF</button>
+
+</div>
+
+
+</div>
+
+
+
+<div class="chart">
+
+<h2>📈 Grafik Sensor</h2>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script src="script.js"></script>
+
+
+</body>
+</html>
