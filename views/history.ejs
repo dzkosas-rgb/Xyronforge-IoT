@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Sensor - XyronForge IoT</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+    <style>
+        body {
+            min-height: 100vh;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .page-wrapper {
+            padding-top: 32px;
+            padding-bottom: 50px;
+        }
+
+        .panel,
+        .stat-card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 22px;
+            box-shadow: 0 16px 35px rgba(0, 0, 0, 0.22);
+        }
+
+        .panel {
+            padding: 22px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            padding: 18px;
+            height: 100%;
+        }
+
+        .soft-text {
+            color: #94a3b8;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 7px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .status-online {
+            color: #bbf7d0;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-offline {
+            color: #fecaca;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .stat-item {
+            background: #111827;
+            border: 1px solid #334155;
+            border-radius: 14px;
+            padding: 12px;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 11px;
+        }
+
+        .stat-value {
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .chart-box {
+            position: relative;
+            height: 300px;
+        }
+
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-color: #e2e8f0;
+            --bs-table-border-color: #334155;
+        }
+
+        .table thead th {
+            background: #111827;
+            color: #f8fafc;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 767px) {
+            .stat-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-box {
+                height: 240px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container page-wrapper">
+        <section class="panel">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h1 class="fw-bold mb-1">
+                        <i class="bi bi-clock-history me-2"></i>
+                        Riwayat Sensor
+                    </h1>
+
+                    <div class="soft-text">
+                        <strong><%= device.device_name %></strong>
+                        &nbsp;•&nbsp;
+                        <%= device.location || "-" %>
+                        &nbsp;•&nbsp;
+                        <%= device.device_type || "-" %>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="status-badge <%= device.status === 'ONLINE' ? 'status-online' : 'status-offline' %>">
+                        <i class="bi <%= device.status === 'ONLINE' ? 'bi-circle-fill' : 'bi-circle' %>"></i>
+                        <%= device.status || "OFFLINE" %>
+                    </span>
+
+                    <a href="/dashboard" class="btn btn-outline-light">
+                        <i class="bi bi-arrow-left me-1"></i>
+                        Dashboard
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <form
+                action="/device/<%= device.id %>/history"
+                method="GET"
+                class="row g-3 align-items-end"
+            >
+                <div class="col-md-3">
+                    <label for="start_date" class="form-label">
+                        Tanggal mulai
+                    </label>
+
+                    <input
+                        type="date"
+                        id="start_date"
+                        name="start_date"
+                        class="form-control"
+                        value="<%= startDate %>"
+                    >
+                </div>
+
+                <div class="col-md-3">
+                    <label for="end_date" class="form-label">
+                        Tanggal akhir
+                    </label>
+
+                    <input
+                        type="date"
+                        id="end_date"
+                        name="end_date"
+                        class="form-control"
+                        value="<%= endDate %>"
+                    >
+                </div>
+
+                <div class="col-md-3">
+                    <label for="limit" class="form-label">
+                        Jumlah data
+                    </label>
+
+                    <select id="limit" name="limit" class="form-select">
+                        <% [20, 50, 100, 200, 500].forEach(option => { %>
+                            <option
+                                value="<%= option %>"
+                                <%= limit === option ? "selected" : "" %>
+                            >
+                                <%= option %> data
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-funnel me-1"></i>
+                            Terapkan Filter
+                        </button>
+
+                        <a
+                            href="/device/<%= device.id %>/history"
+                            class="btn btn-outline-secondary"
+                        >
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Reset
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <section class="row g-3 mb-4">
+            <% const cards = [
+                { title: "🔥 Gas (ADC)", data: stats.gas },
+                { title: "🌡️ Suhu (°C)", data: stats.temperature },
+                { title: "💧 Kelembapan (%)", data: stats.humidity }
+            ]; %>
+
+            <% cards.forEach(card => { %>
+                <div class="col-lg-4">
+                    <article class="stat-card">
+                        <h6 class="soft-text mb-3"><%= card.title %></h6>
+
+                        <div class="stat-grid">
+                            <div class="stat-item">
+                                <div class="stat-label">Minimum</div>
+                                <div class="stat-value"><%= card.data.min %></div>
+                            </div>
+
+                            <div class="stat-item">
+                                <div class="stat-label">Maksimum</div>
+                                <div class="stat-value"><%= card.data.max %></div>
+                            </div>
+
+                            <div class="stat-item">
+                                <div class="stat-label">Rata-rata</div>
+                                <div class="stat-value"><%= card.data.average %></div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            <% }) %>
+        </section>
+
+        <section class="panel">
+            <h4>Grafik Gas</h4>
+            <p class="soft-text">Nilai gas berdasarkan waktu.</p>
+            <div class="chart-box"><canvas id="gas-chart"></canvas></div>
+        </section>
+
+        <section class="panel">
+            <h4>Grafik Suhu</h4>
+            <p class="soft-text">Temperatur berdasarkan waktu.</p>
+            <div class="chart-box"><canvas id="temperature-chart"></canvas></div>
+        </section>
+
+        <section class="panel">
+            <h4>Grafik Kelembapan</h4>
+            <p class="soft-text">Kelembapan berdasarkan waktu.</p>
+            <div class="chart-box"><canvas id="humidity-chart"></canvas></div>
+        </section>
+
+        <section class="panel">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
+                <div>
+                    <h4 class="mb-1">Tabel Riwayat</h4>
+                    <p class="soft-text mb-0">
+                        Menampilkan <%= sensorData.length %> data.
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a
+                        href="/device/<%= device.id %>/history/export?start_date=<%= encodeURIComponent(startDate) %>&end_date=<%= encodeURIComponent(endDate) %>"
+                        class="btn btn-outline-success"
+                    >
+                        <i class="bi bi-filetype-csv me-1"></i>
+                        Export CSV
+                    </a>
+
+                    <a
+                        href="/device/<%= device.id %>/history/export-excel?start_date=<%= encodeURIComponent(startDate) %>&end_date=<%= encodeURIComponent(endDate) %>"
+                        class="btn btn-success"
+                    >
+                        <i class="bi bi-file-earmark-excel me-1"></i>
+                        Export Excel
+                    </a>
+                </div>
+            </div>
+
+            <% if (sensorData.length === 0) { %>
+                <div class="text-center py-5 soft-text">
+                    <i class="bi bi-database-x fs-1"></i>
+                    <h5 class="mt-3">Belum ada data sensor</h5>
+                </div>
+            <% } else { %>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Waktu</th>
+                                <th>Gas</th>
+                                <th>Suhu</th>
+                                <th>Kelembapan</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <% [...sensorData].reverse().forEach((row, index) => { %>
+                                <tr>
+                                    <td><%= index + 1 %></td>
+                                    <td><%= new Date(row.created_at).toLocaleString("id-ID") %></td>
+                                    <td><strong><%= row.gas %></strong> ADC</td>
+                                    <td><%= row.temperature %> °C</td>
+                                    <td><%= row.humidity %> %</td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            <% } %>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const sensorData = <%- JSON.stringify(sensorData) %>;
+
+        const labels = sensorData.map((row) => {
+            return new Date(row.created_at).toLocaleTimeString("id-ID", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+        });
+
+        function createChart(canvasId, label, values, unit) {
+            const canvas = document.getElementById(canvasId);
+
+            if (!canvas) {
+                return;
+            }
+
+            new Chart(canvas, {
+                type: "line",
+
+                data: {
+                    labels,
+                    datasets: [{
+                        label,
+                        data: values,
+                        borderWidth: 2,
+                        tension: 0.32,
+                        fill: true
+                    }]
+                },
+
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+
+                    interaction: {
+                        intersect: false,
+                        mode: "index"
+                    },
+
+                    scales: {
+                        x: {
+                            ticks: { color: "#94a3b8", maxRotation: 0 },
+                            grid: { color: "rgba(148, 163, 184, 0.10)" }
+                        },
+
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: "#94a3b8",
+                                callback: (value) => `${value}${unit}`
+                            },
+                            grid: { color: "rgba(148, 163, 184, 0.10)" }
+                        }
+                    },
+
+                    plugins: {
+                        legend: {
+                            labels: { color: "#f8fafc" }
+                        }
+                    }
+                }
+            });
+        }
+
+        createChart(
+            "gas-chart",
+            "Gas",
+            sensorData.map((row) => Number(row.gas)),
+            " ADC"
+        );
+
+        createChart(
+            "temperature-chart",
+            "Suhu",
+            sensorData.map((row) => Number(row.temperature)),
+            " °C"
+        );
+
+        createChart(
+            "humidity-chart",
+            "Kelembapan",
+            sensorData.map((row) => Number(row.humidity)),
+            " %"
+        );
+    </script>
+</body>
+</html>

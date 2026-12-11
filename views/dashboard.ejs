@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - XyronForge IoT V2</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --soft: #111827;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+        }
+
+        .header,
+        .device-card,
+        .summary-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+        }
+
+        .header {
+            padding: 23px;
+        }
+
+        .summary-card {
+            padding: 19px;
+            height: 100%;
+        }
+
+        .device-card {
+            overflow: hidden;
+        }
+
+        .device-header {
+            background: var(--soft);
+            border-bottom: 1px solid var(--border);
+            padding: 20px;
+        }
+
+        .device-body {
+            padding: 20px;
+        }
+
+        .soft {
+            color: var(--muted);
+        }
+
+        .status {
+            border-radius: 999px;
+            padding: 7px 11px;
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .online {
+            background: rgba(34, 197, 94, .15);
+            color: #86efac;
+        }
+
+        .offline {
+            background: rgba(239, 68, 68, .15);
+            color: #fca5a5;
+        }
+
+        .section-box {
+            background: var(--soft);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+            gap: 12px;
+        }
+
+        .sensor-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 15px;
+        }
+
+        .sensor-value {
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .relay-row,
+        .servo-row {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 14px;
+            margin-bottom: 10px;
+        }
+
+        .relay-on {
+            color: #22c55e;
+        }
+
+        .relay-off {
+            color: #ef4444;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 12px;
+        }
+
+        .chart-card {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 14px;
+        }
+
+        .chart-box {
+            height: 220px;
+            position: relative;
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container py-4">
+        <section class="header mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <h1 class="fw-bold mb-1">🚀 XyronForge IoT V2.0</h1>
+                    <div class="soft">
+                        Halo, <strong><%= user.fullname %></strong>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        class="btn btn-outline-warning"
+                        id="notification-button"
+                        onclick="enableNotifications()"
+                    >
+                        <i class="bi bi-bell"></i>
+                        Aktifkan Notifikasi
+                    </button>
+
+                    <a href="/device/add" class="btn btn-primary">
+                        + Tambah Device
+                    </a>
+
+                    <a href="/logout" class="btn btn-outline-danger">
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <div class="soft">Total Device</div>
+                    <div class="fs-2 fw-bold"><%= devices.length %></div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <div class="soft">Online</div>
+                    <div class="fs-2 fw-bold" id="online-count">
+                        <%= devices.filter(d => d.status === "ONLINE").length %>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="summary-card">
+                    <div class="soft">Offline</div>
+                    <div class="fs-2 fw-bold" id="offline-count">
+                        <%= devices.filter(d => d.status !== "ONLINE").length %>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="row g-4">
+            <% devices.forEach(device => { %>
+
+                <div class="col-xl-6">
+                    <article
+                        class="device-card"
+                        id="device-card-<%= device.id %>"
+                    >
+                        <header class="device-header">
+                            <div class="d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <h4 class="fw-bold mb-1">
+                                        <i class="bi bi-cpu"></i>
+                                        <%= device.device_name %>
+                                    </h4>
+
+                                    <div class="soft">
+                                        <%= device.location || "-" %>
+                                        •
+                                        <%= device.device_type || "-" %>
+                                    </div>
+                                </div>
+
+                                <span
+                                    id="status-<%= device.id %>"
+                                    class="status <%= device.status === 'ONLINE' ? 'online' : 'offline' %>"
+                                >
+                                    <%= device.status || "OFFLINE" %>
+                                </span>
+                            </div>
+                        </header>
+
+                        <div class="device-body">
+                            <% if (device.sensors.length > 0) { %>
+                                <section class="section-box">
+                                    <h5>
+                                        <i class="bi bi-activity"></i>
+                                        Monitoring Sensor
+                                    </h5>
+
+                                    <div class="sensor-grid">
+                                        <% device.sensors.forEach(sensor => { %>
+                                            <div class="sensor-card">
+                                                <div class="fs-4"><%= sensor.icon || "📡" %></div>
+                                                <div class="soft"><%= sensor.sensor_name %></div>
+
+                                                <div class="sensor-value">
+                                                    <span id="<%= sensor.sensor_key %>-<%= device.id %>">
+                                                        <%= device[sensor.sensor_key] ?? "-" %>
+                                                    </span>
+
+                                                    <small class="soft">
+                                                        <%= sensor.unit || "" %>
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        <% }) %>
+                                    </div>
+                                </section>
+                            <% } %>
+
+                            <% const chartSensors = device.sensors.filter(
+                                sensor => Number(sensor.show_chart) === 1
+                            ); %>
+
+                            <% if (chartSensors.length > 0) { %>
+                                <section class="section-box">
+                                    <h5 class="mb-3">📈 Grafik Sensor Realtime</h5>
+
+                                    <div class="chart-grid">
+                                        <% chartSensors.forEach(sensor => { %>
+                                            <div class="chart-card">
+                                                <div class="fw-bold mb-2">
+                                                    <%= sensor.icon || "📡" %>
+                                                    <%= sensor.sensor_name %>
+                                                </div>
+
+                                                <div class="chart-box">
+                                                    <canvas
+                                                        class="sensor-chart"
+                                                        data-device-id="<%= device.id %>"
+                                                        data-sensor-key="<%= sensor.sensor_key %>"
+                                                        data-sensor-name="<%= sensor.sensor_name %>"
+                                                        data-unit="<%= sensor.unit || '' %>"
+                                                    ></canvas>
+                                                </div>
+                                            </div>
+                                        <% }) %>
+                                    </div>
+                                </section>
+                            <% } %>
+
+                            <% if (device.sensors.some(sensor => sensor.sensor_key === "gas")) { %>
+                                <div
+                                    id="gas-danger-<%= device.id %>"
+                                    class="alert alert-danger mt-3 d-none"
+                                >
+                                    🚨 Nilai gas berbahaya. Relay tetap dikontrol manual.
+                                </div>
+                            <% } %>
+
+                            <% if (device.relays.length > 0) { %>
+                                <section class="section-box">
+                                    <h5 class="mb-3">
+                                        <i class="bi bi-toggles"></i>
+                                        Relay
+                                    </h5>
+
+                                    <% device.relays.forEach(relay => { %>
+                                        <div class="relay-row">
+                                            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3">
+                                                <div>
+                                                    <strong><%= relay.relay_name %></strong>
+
+                                                    <div class="soft">
+                                                        GPIO:
+                                                        <%= relay.gpio_pin ?? "Belum diatur" %>
+                                                    </div>
+
+                                                    Status:
+                                                    <span
+                                                        id="relay-status-<%= relay.id %>"
+                                                        class="<%= relay.relay_status === 'ON' ? 'relay-on' : 'relay-off' %> fw-bold"
+                                                    >
+                                                        <%= relay.relay_status %>
+                                                    </span>
+                                                </div>
+
+                                                <div class="d-flex gap-2">
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-success btn-sm relay-button"
+                                                        data-device-id="<%= device.id %>"
+                                                        data-relay-id="<%= relay.id %>"
+                                                        data-status="ON"
+                                                    >
+                                                        ON
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-danger btn-sm relay-button"
+                                                        data-device-id="<%= device.id %>"
+                                                        data-relay-id="<%= relay.id %>"
+                                                        data-status="OFF"
+                                                    >
+                                                        OFF
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    <% }) %>
+                                </section>
+                            <% } %>
+
+                            <% if (device.servos.length > 0) { %>
+                                <section class="section-box">
+                                    <h5 class="mb-3">⚙️ Motor Servo</h5>
+
+                                    <% device.servos.forEach(servo => { %>
+                                        <div class="servo-row">
+                                            <div class="d-flex justify-content-between mb-2">
+                                                <strong><%= servo.servo_name %></strong>
+
+                                                <span>
+                                                    <span id="servo-angle-<%= servo.id %>">
+                                                        <%= servo.angle %>
+                                                    </span>°
+                                                </span>
+                                            </div>
+
+                                            <input
+                                                type="range"
+                                                class="form-range servo-slider"
+                                                min="<%= servo.min_angle %>"
+                                                max="<%= servo.max_angle %>"
+                                                value="<%= servo.angle %>"
+                                                data-device-id="<%= device.id %>"
+                                                data-servo-id="<%= servo.id %>"
+                                            >
+
+                                            <div class="soft">
+                                                GPIO <%= servo.gpio_pin ?? "belum diatur" %>
+                                                • Rentang <%= servo.min_angle %>°–<%= servo.max_angle %>°
+                                            </div>
+                                        </div>
+                                    <% }) %>
+                                </section>
+                            <% } %>
+
+                            <% if (
+                                device.sensors.length === 0 &&
+                                device.relays.length === 0 &&
+                                device.servos.length === 0
+                            ) { %>
+                                <div class="alert alert-secondary">
+                                    Device belum memiliki sensor, relay, atau servo.
+                                </div>
+                            <% } %>
+
+                            <div class="section-box">
+                                <div class="soft small">
+                                    Device Token
+                                </div>
+                                <code><%= device.device_token %></code>
+                            </div>
+
+                            <div class="d-grid gap-2 mt-3">
+                                <a
+                                    href="/device/<%= device.id %>/settings"
+                                    class="btn btn-outline-warning"
+                                >
+                                    <i class="bi bi-gear"></i>
+                                    Pengaturan Device
+                                </a>
+
+                                <% if (device.sensors.length > 0) { %>
+                                    <a
+                                        href="/device/<%= device.id %>/history"
+                                        class="btn btn-outline-info"
+                                    >
+                                        Riwayat Sensor
+                                    </a>
+                                <% } %>
+
+                                <a
+                                    href="/device/delete/<%= device.id %>"
+                                    class="btn btn-outline-danger"
+                                    onclick="return confirm('Hapus device ini?');"
+                                >
+                                    Hapus Device
+                                </a>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            <% }) %>
+
+            <% if (devices.length === 0) { %>
+                <div class="col-12">
+                    <div class="device-card p-5 text-center">
+                        <h4>Belum ada device</h4>
+                        <a href="/device/add" class="btn btn-primary mt-2">
+                            Tambah Device
+                        </a>
+                    </div>
+                </div>
+            <% } %>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+
+    <script>
+        const socket = io();
+        const sensorCharts = {};
+        let notificationsEnabled = false;
+
+        document.querySelectorAll(".sensor-chart").forEach((canvas) => {
+            const deviceId = String(canvas.dataset.deviceId);
+            const sensorKey = canvas.dataset.sensorKey;
+            const sensorName = canvas.dataset.sensorName;
+            const unit = canvas.dataset.unit || "";
+            const chartKey = `${deviceId}:${sensorKey}`;
+
+            sensorCharts[chartKey] = new Chart(canvas, {
+                type: "line",
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: `${sensorName}${unit ? ` (${unit})` : ""}`,
+                        data: [],
+                        borderWidth: 2,
+                        tension: 0.3,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    scales: {
+                        x: {
+                            ticks: { color: "#94a3b8", maxTicksLimit: 6 },
+                            grid: { color: "rgba(148,163,184,.1)" }
+                        },
+                        y: {
+                            beginAtZero: sensorKey === "gas",
+                            ticks: { color: "#94a3b8" },
+                            grid: { color: "rgba(148,163,184,.1)" }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { color: "#f8fafc" }
+                        }
+                    }
+                }
+            });
+        });
+
+        document.querySelectorAll(".relay-button").forEach((button) => {
+            button.addEventListener("click", async () => {
+                const deviceId = button.dataset.deviceId;
+                const relayId = button.dataset.relayId;
+                const status = button.dataset.status;
+
+                const response = await fetch(
+                    `/device/${deviceId}/relay/${relayId}/${status}`
+                );
+
+                const result = await response.json();
+
+                if (!result.success) {
+                    alert(result.message || "Gagal mengubah relay.");
+                }
+            });
+        });
+
+        let servoTimer = null;
+
+        document.querySelectorAll(".servo-slider").forEach((slider) => {
+            slider.addEventListener("input", () => {
+                const servoId = slider.dataset.servoId;
+                document.getElementById(
+                    `servo-angle-${servoId}`
+                ).textContent = slider.value;
+
+                clearTimeout(servoTimer);
+
+                servoTimer = setTimeout(async () => {
+                    const response = await fetch(
+                        `/device/${slider.dataset.deviceId}/servo/${servoId}/${slider.value}`
+                    );
+
+                    const result = await response.json();
+
+                    if (!result.success) {
+                        alert(result.message || "Gagal menggerakkan servo.");
+                    }
+                }, 180);
+            });
+        });
+
+        socket.on("relay_update", (data) => {
+            const element = document.getElementById(
+                `relay-status-${data.relay_id}`
+            );
+
+            if (!element) {
+                return;
+            }
+
+            element.textContent = data.status;
+            element.className =
+                `${data.status === "ON" ? "relay-on" : "relay-off"} fw-bold`;
+        });
+
+        socket.on("servo_update", (data) => {
+            const label = document.getElementById(
+                `servo-angle-${data.servo_id}`
+            );
+
+            const slider = document.querySelector(
+                `.servo-slider[data-servo-id="${data.servo_id}"]`
+            );
+
+            if (label) {
+                label.textContent = data.angle;
+            }
+
+            if (slider) {
+                slider.value = data.angle;
+            }
+        });
+
+        socket.on("sensor_update", (data) => {
+            const deviceId = String(data.device_id);
+            const time = new Date().toLocaleTimeString("id-ID");
+
+            ["gas", "temperature", "humidity"].forEach((sensorKey) => {
+                const value = data[sensorKey];
+                const element = document.getElementById(
+                    `${sensorKey}-${deviceId}`
+                );
+
+                if (element && value !== null && value !== undefined) {
+                    element.textContent = value;
+                }
+
+                const chart = sensorCharts[`${deviceId}:${sensorKey}`];
+                const numericValue = Number(value);
+
+                if (chart && Number.isFinite(numericValue)) {
+                    chart.data.labels.push(time);
+                    chart.data.datasets[0].data.push(numericValue);
+
+                    if (chart.data.labels.length > 20) {
+                        chart.data.labels.shift();
+                        chart.data.datasets[0].data.shift();
+                    }
+
+                    chart.update("none");
+                }
+            });
+
+            const gasValue = Number(data.gas);
+            const danger = document.getElementById(`gas-danger-${deviceId}`);
+
+            if (danger && Number.isFinite(gasValue)) {
+                danger.classList.toggle("d-none", gasValue < 2000);
+            }
+
+            if (
+                Number.isFinite(gasValue) &&
+                gasValue >= 2000 &&
+                notificationsEnabled &&
+                Notification.permission === "granted"
+            ) {
+                new Notification("Gas Berbahaya", {
+                    body: `Nilai gas mencapai ${data.gas} ADC.`
+                });
+            }
+        });
+
+        socket.on("status_update", (data) => {
+            const badge = document.getElementById(
+                `status-${data.device_id}`
+            );
+
+            if (!badge) {
+                return;
+            }
+
+            badge.textContent = data.status;
+            badge.className =
+                `status ${data.status === "ONLINE" ? "online" : "offline"}`;
+        });
+
+        async function enableNotifications() {
+            if (!("Notification" in window)) {
+                alert("Browser tidak mendukung notifikasi.");
+                return;
+            }
+
+            const permission = await Notification.requestPermission();
+            notificationsEnabled = permission === "granted";
+
+            document.getElementById(
+                "notification-button"
+            ).textContent = notificationsEnabled
+                ? "Notifikasi Aktif"
+                : "Notifikasi Ditolak";
+        }
+    </script>
+</body>
+</html>
